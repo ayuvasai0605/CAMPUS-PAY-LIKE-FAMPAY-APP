@@ -1,0 +1,49 @@
+{
+  "name": "campuspay",
+  "version": "1.0.0",
+  "description": "CampusPay School & College Wallet - Pilot MVP",
+  "main": "dist/index.js",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "nodemon src/app.ts",
+    "db": "prisma",
+    "db:migrate": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "seed": "ts-node src/seed.ts",
+    "test": "vitest run",
+    "test:watch": "vitest run --watch",
+    "lint": "eslint . --ext .ts"
+  },
+  "keywords": ["campuspay", "wallet", "student", "payments"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@fastify/jwt": "^8.0.0",
+    "@fastify/sensible": "^6.0.0",
+    "bcryptjs": "^2.4.3",
+    "bullmq": "^5.0.0",
+    "ioredis": "^5.3.0",
+    "ioredis-mock": "^1.0.0",
+    "jsonschema": "^1.4.1",
+    "pino": "^9.0.0",
+    "pino-http": "^10.0.0",
+    "pg": "^8.11.0",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/jsonschema": "^7.0.1",
+    "@types/node": "^20.11.0",
+    "@types/pino": "^8.0.0",
+    "nodemon": "^3.0.4",
+    "prisma": "^5.13.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.0",
+    "vitest": "^1.4.0",
+    "eslint": "^8.56.0",
+    "eslint-plugin-import": "^2.29.0",
+    "dotenv": "^16.4.5"
+  }
+}
