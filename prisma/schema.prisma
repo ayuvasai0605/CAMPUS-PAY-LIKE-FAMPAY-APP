@@ -1,0 +1,123 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  PARENT
+  MERCHANT
+  ADMIN
+}
+
+enum MerchantCategory {
+  CANTEEN
+  STATIONERY
+  FEST
+  MESS
+}
+
+enum TransactionType {
+  DEPOSIT
+  PAYMENT
+  SPLIT
+  REFUND
+}
+
+enum TransactionStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+model User {
+  id             String   @id @default(cuid())
+  name           String
+  phone          String   @unique
+  role           Role
+  studentRollNo  String?  @unique
+  pinHash        String
+  parentId       String?
+  parent         User?    @relation("ParentChild", fields: [parentId], references: [id])
+  children       User[]   @relation("ParentChild")
+  wallet         Wallet?
+  merchant       Merchant?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([role])
+  @@index([parentId])
+}
+
+model Wallet {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id])
+  balance       BigInt   @default(0)  // Integer paise
+  isFrozen      Boolean  @default(false)
+  dailyLimit    BigInt   @default(50000)  // 500 INR default, in paise
+  updatedAt     DateTime @updatedAt
+
+  transactionsFrom Transaction[] @relation("FromWallet")
+  transactionsTo   Transaction[] @relation("ToWallet")
+  spendControls    SpendControl[]
+}
+
+model Merchant {
+  id          String            @id @default(cuid())
+  userId      String            @unique
+  user        User              @relation(fields: [userId], references: [id])
+  shopName    String
+  category    MerchantCategory
+  qrCodeId    String            @unique
+  isActive    Boolean           @default(true)
+  wallet      Wallet            @relation(fields: [userId], references: [userId])
+  transactions Transaction[]     @relation("ToWallet")
+}
+
+model Transaction {
+  id                String            @id @default(cuid())
+  idempotencyKey    String            @unique
+  fromWalletId      String?
+  fromWallet        Wallet?           @relation("FromWallet", fields: [fromWalletId], references: [id])
+  toWalletId        String
+  toWallet          Wallet            @relation("ToWallet", fields: [toWalletId], references: [id])
+  amount            BigInt            // Integer paise, positive
+  type              TransactionType
+  status            TransactionStatus @default(PENDING)
+  note              String?
+  createdAt         DateTime          @default(now())
+  completedAt       DateTime?
+
+  @@index([fromWalletId, createdAt])
+  @@index([toWalletId, createdAt])
+  @@index([idempotencyKey])
+  @@index([status, createdAt])
+}
+
+model SpendControl {
+  id               String   @id @default(cuid())
+  walletId         String   @unique
+  wallet           Wallet   @relation(fields: [walletId], references: [id])
+  dailyLimit       BigInt
+  blockedCategories MerchantCategory[]
+  updatedBy        String
+  updatedAt        DateTime @updatedAt
+}
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  phone     String
+  codeHash  String   // bcrypt hash of 6-digit OTP
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([phone, used])
+}
