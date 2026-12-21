@@ -12,12 +12,12 @@
 ```
 ┌─────────────┐     ┌─────────────┐     ┌─────────────────┐
 │   Student   │────▶│             │◀───│    Parent       │
-│  (Mobile)   │     │  CampusPay  │     │  (Mobile/Web)   │
+│  (Mobile/WEB)   │     │  CampusPay  │     │  (Mobile/Web)   │
 └─────────────┘     │   Backend   │     └─────────────────┘
                     │             │
 ┌─────────────┐     │  (Node.js/  │     ┌─────────────────┐
 │  Merchant   │────▶│   TypeScript)│◀───│   Campus Admin  │
-│  (Tablet)   │     │             │     │   (Web Portal)  │
+│  (Tablet/WEB)   │     │             │     │   (Web Portal)  │
 └─────────────┘     └──────┬──────┘     └─────────────────┘
                            │
                     ┌──────▼──────┐
@@ -31,6 +31,17 @@
         │ SMS/OTP  │ │  Email   │ │ QR Code  │
         │ Provider │ │ Provider │ │ Service  │
         └──────────┘ └──────────┘ └──────────┘
+
+┌─────────────────────────────────────────────────────────────────────┐
+│  Frontend Layer                                                      │
+│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐ │
+│  │ Student App     │  │ Parent Portal   │  │ Admin Dashboard │ │
+│  │ (React Native)  │  │ (React Web)     │  │ (React Web)     │ │
+│  └─────────────────┘  └─────────────────┘  └─────────────────┘ │
+│  │ QR Scanner      │  │ Wallet View     │  │ Merchant Reports│ │
+│  │ Payments        │  │ Deposits        │  │ Settlement CSV  │ │
+│  └─────────────────┘  └─────────────────┘  └─────────────────┘ │
+└─────────────────────────────────────────────────────────────────────┘
 ```
 
 ### 1.2 Technology Stack
@@ -46,6 +57,13 @@
 | **Validation** | Zod | Runtime schema validation matching TypeScript types |
 | **Testing** | Vitest + Supertest | Fast unit/integration tests |
 | **Logging** | Pino | Structured JSON logs, no PII leakage |
+| **Frontend** | React 18+ + TypeScript | Student mobile web, parent portal, admin dashboard |
+| **Mobile Web** | React Native (expo) | Native-like student mobile experience |
+| **Styling** | Tailwind CSS | Utility-first, responsive design, dark mode |
+| **State Mgmt** | React Query | Server state, caching, synchronization |
+| **Charts** | Recharts | Financial visualizations, spend summaries |
+| **QR Scanner** | react-native-camera & expo-barcode-scanner | QR code scanning for payments |
+| **Notifications** | Socket.io | Real-time transaction updates |
 
 ---
 
@@ -1812,5 +1830,147 @@ export async function healthRoutes(app: FastifyInstance) {
 
 ---
 
-**End of TRD v1.0**  
-*This document is the technical implementation blueprint derived from PRD v1.1. All code references are production-ready patterns.*
+### 3.3 Frontend API Specification
+
+#### Base Configuration
+
+```yaml
+openapi: 3.1.0
+info:
+  title: CampusPay Frontend API
+  version: 1.0.0
+  description: Frontend integration API for CampusPay wallet operations
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Development server
+security:
+  - BearerAuth: []
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+```
+
+#### Student Mobile App Endpoints
+
+| Method | Path | Description | Auth |
+|--------|------|-------------|------|
+| `GET` | `/wallet/me` | Get balance, limit, spent today, frozen status | JWT |
+| `GET` | `/wallet/me/transactions` | Paginated transaction history | JWT |
+| `POST` | `/wallet/me/pay` | Scan & pay merchant QR | JWT + PIN token |
+| `POST` | `/auth/send-otp` | Send 6-digit OTP to phone | Public |
+| `POST` | `/auth/verify-otp` | Verify OTP, return JWT + user | Public |
+| `POST` | `/auth/set-pin` | Set/change 4-digit PIN | Auth (OTP or current PIN) |
+| `POST` | `/auth/verify-pin` | Verify 4-digit PIN, return short-lived token | JWT |
+
+#### Parent Portal Endpoints
+
+| Method | Path | Description | Auth |
+|--------|------|-------------|------|
+| `GET` | `/wallet/{studentId}` | View child's wallet info | JWT |
+| `POST` | `/wallet/{studentId}/deposit` | Deposit funds | JWT |
+| `PATCH` | `/wallet/{studentId}/limit` | Update daily spending limit | JWT |
+| `POST` | `/wallet/{studentId}/freeze` | Freeze wallet | JWT |
+| `POST` | `/wallet/{studentId}/unfreeze` | Unfreeze wallet | JWT |
+| `GET` | `/wallet/{studentId}/transactions` | View child's transaction history | JWT |
+
+#### Merchant Endpoints
+
+| Method | Path | Description | Auth |
+|--------|------|-------------|------|
+| `GET` | `/merchant/me/sales` | Daily sales summary | JWT |
+| `GET` | `/merchant/me/qr` | Get static QR code data | JWT |
+
+#### Admin Endpoints
+
+| Method | Path | Description | Auth |
+|--------|------|-------------|------|
+| `POST` | `/admin/students` | Onboard student | JWT |
+| `POST` | `/admin/parents` | Onboard parent | JWT |
+| `POST` | `/admin/merchants` | Onboard merchant | JWT |
+| `POST` | `/admin/cash-in` | Process cash-in deposit | JWT |
+| `POST` | `/admin/wallets/{id}/freeze` | Freeze any wallet | JWT |
+| `POST` | `/admin/wallets/{id}/unfreeze` | Unfreeze any wallet | JWT |
+| `GET` | `/admin/reports/settlement` | Export settlement CSV/Excel | JWT |
+
+#### WebSocket Events (Socket.io)
+
+| Event | Direction | Payload | Description |
+|-------|-----------|---------|-------------|
+| `transaction:success` | Server → Student | `{ transactionId, amount, counterpartyName }` | Real-time payment success notification |
+| `transaction:pending` | Server → Parent | `{ transactionId, amount, studentId }` | Real-time pending transaction alert |
+| `wallet:updated` | Server → Any | `{ walletId, balance, spentToday }` | Real-time wallet balance update |
+
+### 3.4 Frontend Integration Patterns
+
+#### Payment Flow (Student → Merchant)
+
+1. Student opens app and scans merchant QR code
+2. App calls `GET /merchant/me/qr` or reads QR from merchant display
+3. App calls `POST /wallet/me/pay` with: `merchantQrCodeId`, `amount`, `idempotencyKey`, `pinToken`
+4. Backend validates PIN, checks balance/limit, executes double-entry transfer
+5. On success: WebSocket `transaction:success` emitted, UI shows confirmation
+6. On failure: UI shows error inline, retry with new idempotency key
+
+#### Deposit Flow (Parent → Student)
+
+1. Parent logs into portal, navigates to child's wallet
+2. Parent enters amount and optional note, generates idempotency key
+3. App calls `POST /wallet/{studentId}/deposit`
+4. Backend creates deposit transaction, updates wallet balance
+5. WebSocket `wallet:updated` emitted, UI reflects new balance
+
+#### QR Code Scanning (Student Mobile)
+
+1. Student taps "Scan QR" button
+2. Expo camera prompt opens, scans merchant QR
+3. Decoded data contains `{ type: 'MERCHANT_PAY', merchantId, ... }`
+4. App extracts `merchantId` and calls pay endpoint with amount
+5. Payment proceeds as normal flow
+
+### 3.5 Frontend State Management
+
+**React Query Keys:**
+- `walletMe` - Student's current wallet state
+- `walletStudent({ id })` - Parent views specific student wallet
+- `transactionsMe` - Student's transaction history (paginated)
+- `transactionsStudent({ id })` - Parent's child transaction history
+- `merchantSales` - Merchant's daily sales
+- `adminSettlement` - Admin settlement export
+
+**Cache Times:**
+- Wallet data: 30 seconds (fresh balance)
+- Transaction history: 2 minutes
+- Merchant QR codes: 5 minutes (static)
+- Admin reports: 1 minute
+
+**Error Handling Patterns:**
+- 401 → Clear auth token, redirect to login
+- 403 → Show permission error inline
+- 400 → Show validation error messages from server
+- 409 (idempotency conflict) → Suggest retry with new key
+- Network errors → Show retry button, queue offline attempts
+
+### 3.6 Mobile-Specific Considerations
+
+**React Native Platform Notes:**
+- iOS: Use `react-native-screens` + `react-native-safe-area-context` for proper screen handling
+- Android: Back button handling for payment confirmation flows
+- Offline mode: Queue payment attempts when connectivity is lost, sync on reconnect
+- Biometric authentication: Optional PIN bypass with faceID/touchID for approved ops
+- App size: Keep under 50MB, code-split payment-critical routes
+
+**Accessibility:**
+- All touch targets minimum 48dp high
+- Color contrast ratio 4.5:1 minimum
+- Screen reader labels on all interactive elements
+- Dark mode support (prefers-color-scheme media query)
+- Font scaling up to 200% without breaking layout
+
+**Performance:**
+- Initial load < 3 seconds on 3G
+- QR scan latency < 2 seconds
+- Transaction list virtualized (InfiniteQuery with page tokens)
+- Image optimization: WebP format, max 200KB per QR-related image
