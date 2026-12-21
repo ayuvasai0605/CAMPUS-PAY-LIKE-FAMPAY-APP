@@ -60,7 +60,8 @@ function errorCodeToStatus(code: string): number {
     INVALID_PIN: 400,
     OTP_EXPIRED: 400,
     OTP_INVALID: 400,
-    RATE_LIMITED: 429
+    RATE_LIMITED: 429,
+    CATEGORY_BLOCKED: 400
   };
   return map[code] ?? 500;
 }

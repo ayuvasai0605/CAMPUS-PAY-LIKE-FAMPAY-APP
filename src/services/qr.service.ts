@@ -21,12 +21,12 @@ export class QrService {
   }
 
   // Validate QR code and return merchant info
-  async validateMerchantQr(qrCodeId: string): Promise<{ merchantId: string; shopName: string; walletId: string } | null> {
+  async validateMerchantQr(qrCodeId: string): Promise<{ merchantId: string; shopName: string; walletId: string; category: string } | null> {
     const merchant = await prisma.merchant.findUnique({
       where: { qrCodeId, isActive: true },
       include: { wallet: true }
     });
     if (!merchant) return null;
-    return { merchantId: merchant.id, shopName: merchant.shopName, walletId: merchant.wallet.id };
+    return { merchantId: merchant.id, shopName: merchant.shopName, walletId: merchant.wallet.id, category: merchant.category };
   }
 }

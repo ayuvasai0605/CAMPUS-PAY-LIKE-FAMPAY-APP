@@ -176,14 +176,38 @@ export async function adminRoutes(app: FastifyInstance) {
 
   // POST /admin/wallets/:id/freeze
   app.post('/wallets/:id/freeze', { preHandler: [app.authenticate, app.requireRole('ADMIN')] }, async (req, reply) => {
+    const wallet = await app.prisma.wallet.findUnique({ where: { id: req.params.id } });
+    if (!wallet) return reply.code(404).send({ error: 'NOT_FOUND', message: 'Wallet not found' });
     await app.prisma.wallet.update({ where: { id: req.params.id }, data: { isFrozen: true } });
     return { success: true, isFrozen: true };
   });
 
   // POST /admin/wallets/:id/unfreeze
   app.post('/wallets/:id/unfreeze', { preHandler: [app.authenticate, app.requireRole('ADMIN')] }, async (req, reply) => {
+    const wallet = await app.prisma.wallet.findUnique({ where: { id: req.params.id } });
+    if (!wallet) return reply.code(404).send({ error: 'NOT_FOUND', message: 'Wallet not found' });
     await app.prisma.wallet.update({ where: { id: req.params.id }, data: { isFrozen: false } });
     return { success: true, isFrozen: false };
+  });
+
+  // DELETE /admin/wallets/:id
+  app.delete('/wallets/:id', { preHandler: [app.authenticate, app.requireRole('ADMIN')] }, async (req, reply) => {
+    const wallet = await app.prisma.wallet.findUnique({
+      where: { id: req.params.id },
+      include: { transactionsFrom: true, transactionsTo: true }
+    });
+    if (!wallet) return reply.code(404).send({ error: 'NOT_FOUND', message: 'Wallet not found' });
+
+    // Prevent deleting a wallet that still has transaction history
+    if (wallet.transactionsFrom.length > 0 || wallet.transactionsTo.length > 0) {
+      return reply.code(400).send({
+        error: 'VALIDATION_ERROR',
+        message: 'Cannot delete wallet with existing transactions'
+      });
+    }
+
+    await app.prisma.wallet.delete({ where: { id: req.params.id } });
+    return { success: true };
   });
 
   // GET /admin/reports/settlement
