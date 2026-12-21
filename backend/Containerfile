@@ -11,12 +11,14 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Install dependencies first (better layer caching)
+# Install all dependencies (typescript is a devDependency and is needed to compile)
 COPY backend/package.json backend/package-lock.json* ./
-RUN npm ci --omit=dev 2>/dev/null || npm install --omit=dev
+RUN npm ci --include=dev
 
-# Copy source and compile TypeScript
-COPY backend/tsconfig.json backend/src ./
+# Copy source and compile TypeScript (tsconfig.json and src/ must stay separate
+# so tsc's "include": ["src"] resolves; a shared "./" destination flattens them)
+COPY backend/tsconfig.json ./
+COPY backend/src ./src/
 RUN npx tsc
 
 # ---------- runtime stage ----------
