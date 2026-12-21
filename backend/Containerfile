@@ -1,0 +1,39 @@
+# syntax=docker.io/docker/dockerfile:1
+# Podman/OCI image for the CampusPay backend (Express + TypeScript)
+#
+# Build:
+#   podman build -t campuspay-backend -f backend/Containerfile .
+#
+# Run:
+#   podman run --rm -p 3000:3000 -e PORT=3000 -e JWT_SECRET=change-me campuspay-backend
+
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# Install dependencies first (better layer caching)
+COPY backend/package.json backend/package-lock.json* ./
+RUN npm ci --omit=dev 2>/dev/null || npm install --omit=dev
+
+# Copy source and compile TypeScript
+COPY backend/tsconfig.json backend/src ./
+RUN npx tsc
+
+# ---------- runtime stage ----------
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Only production deps needed to run the compiled output
+COPY backend/package.json backend/package-lock.json* ./
+RUN npm ci --omit=dev
+
+COPY --from=builder /app/dist ./dist
+
+ENV PORT=3000
+ENV NODE_ENV=production
+
+EXPOSE 3000
+
+# Run the compiled app (package.json "start" script: node dist/index.js)
+CMD ["node", "dist/index.js"]
