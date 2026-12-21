@@ -72,6 +72,19 @@ export async function studentWalletRoutes(app: FastifyInstance) {
       return reply.code(400).send({ error: 'WALLET_FROZEN', message: 'Wallet is frozen' });
     }
 
+    // Enforce blocked merchant categories (if configured)
+    const walletWithControls = await app.prisma.wallet.findUnique({
+      where: { id: wallet.id },
+      include: { spendControls: { select: { blockedCategories: true } } }
+    });
+    const blockedCategories = walletWithControls?.spendControls[0]?.blockedCategories ?? [];
+    if (blockedCategories.includes(merchant.category)) {
+      return reply.code(400).send({
+        error: 'CATEGORY_BLOCKED',
+        message: `Payments to ${merchant.category} are blocked for this wallet`
+      });
+    }
+
     // Check daily limit
     const limitCheck = await limits.checkDailyLimit(wallet.id, amount);
     if (!limitCheck.allowed) {

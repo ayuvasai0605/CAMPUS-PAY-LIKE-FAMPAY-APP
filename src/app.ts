@@ -2,9 +2,11 @@
 
 import Fastify from 'fastify';
 import { config } from './config/index';
+import { logger } from './config/logger';
 import prisma from './config/database';
 import { authMiddleware } from './middleware/auth';
 import { errorHandler } from './middleware/errorHandler';
+import { requireRole } from './middleware/rbac';
 import { authRoutes } from './routes/auth';
 import { studentWalletRoutes } from './routes/wallet.student';
 import { parentWalletRoutes } from './routes/wallet.parent';
@@ -15,21 +17,7 @@ import { LedgerService } from './services/ledger.service';
 
 export function buildApp() {
   const app = Fastify({
-    logger: {
-      level: process.env.LOG_LEVEL || 'info',
-      redact: [
-        '*.pinHash',
-        '*.pin',
-        '*.code',
-        '*.codeHash',
-        '*.token',
-        '*.authorization',
-        'req.headers.authorization',
-        'req.body.pin',
-        'req.body.pinToken',
-        'req.body.idempotencyKey'
-      ]
-    }
+    logger
   });
 
   // Register Prisma client on the app instance
@@ -41,6 +29,17 @@ export function buildApp() {
 
   // Auth middleware (JWT verification)
   authMiddleware(app);
+
+  // Decorator: require authenticated user
+  app.decorate('authenticate', (req, reply, done) => {
+    if (!req.user) {
+      return reply.code(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+    }
+    done();
+  });
+
+  // Decorator: require one of the listed roles
+  app.decorate('requireRole', requireRole);
 
   // Error handler
   errorHandler(app);
