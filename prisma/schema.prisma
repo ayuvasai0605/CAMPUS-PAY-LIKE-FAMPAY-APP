@@ -67,18 +67,18 @@ model Wallet {
   transactionsFrom Transaction[] @relation("FromWallet")
   transactionsTo   Transaction[] @relation("ToWallet")
   spendControls    SpendControl[]
+  merchant         Merchant?
 }
 
 model Merchant {
   id          String            @id @default(cuid())
   userId      String            @unique
-  user        User              @relation(fields: [userId], references: [id])
+  user        User              @relation(fields: [userId], references: [id], map: "Merchant_userId_fkey")
   shopName    String
   category    MerchantCategory
   qrCodeId    String            @unique
   isActive    Boolean           @default(true)
-  wallet      Wallet            @relation(fields: [userId], references: [userId])
-  transactions Transaction[]     @relation("ToWallet")
+  wallet      Wallet            @relation(fields: [userId], references: [userId], map: "Merchant_wallet_userId_fkey")
 }
 
 model Transaction {

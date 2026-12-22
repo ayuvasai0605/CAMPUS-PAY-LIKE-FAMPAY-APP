@@ -7,10 +7,11 @@ export function QrScanner({ onScan }: { onScan: (data: string) => void }) {
 
     const reader = new FileReader()
     reader.onload = (e) => {
-      const result = e.target?.result as string
+      const result = e.target?.result
+      if (typeof result !== 'string') return
       // QR code images typically have a data URL; extract the payload
       const match = result.match(/^data:image\/[a-z]+;base64,(.+)$/)
-      if (match) {
+      if (match && match[1]) {
         const decoded = atob(match[1])
         // Try to parse as JSON payload
         try {

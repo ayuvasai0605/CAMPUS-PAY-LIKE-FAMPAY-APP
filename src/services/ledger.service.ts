@@ -40,8 +40,7 @@ export class LedgerService {
     try {
       // Check idempotency first (outside transaction for early exit)
       const existing = await prisma.transaction.findUnique({
-        where: { idempotencyKey },
-        select: { id: true, status: true, fromWalletId: true, toWalletId: true, amount: true }
+        where: { idempotencyKey }
       });
 
       if (existing) {

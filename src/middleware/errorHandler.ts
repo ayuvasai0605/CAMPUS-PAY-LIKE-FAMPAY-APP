@@ -16,10 +16,11 @@ export function errorHandler(app: FastifyInstance) {
     req.log.error({ err }, 'Request error');
 
     if (err instanceof AppError) {
-      return reply.code(errorCodeToStatus(err.code)).send({
-        error: err.code,
-        message: err.message,
-        details: err.details
+      const appErr = err as AppError;
+      return reply.code(errorCodeToStatus(appErr.code)).send({
+        error: appErr.code,
+        message: appErr.message,
+        details: appErr.details
       });
     }
 

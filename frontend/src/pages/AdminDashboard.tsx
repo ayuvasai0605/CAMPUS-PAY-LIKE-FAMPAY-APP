@@ -6,13 +6,13 @@ export function AdminDashboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [token] = useState(localStorage.getItem('campuspay-token'))
+  const apiBase = 'http://localhost:3000/api/v1'
 
   useEffect(() => {
     if (!token) {
-      const navigate = useNavigate()
       navigate('/auth')
     }
-  }, [token])
+  }, [token, navigate])
 
   useEffect(() => {
     async function fetchStats() {
@@ -175,19 +175,19 @@ export function AdminDashboard() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '1rem' }}>
           <div>
             <strong>Students</strong>
-            <div style={{ fontSize: '2rem', fontWeight: 'bold', marginTop: '0.2rem', color: '#007bff' }>({stats.totalStudents})</div>
+            <div style={{ fontSize: '2rem', fontWeight: 'bold', marginTop: '0.2rem', color: '#007bff' } } >{stats.totalStudents}</div>
           </div>
           <div>
             <strong>Parents</strong>
-            <div style={{ fontSize: '2rem', fontWeight: 'bold', marginTop: '0.2rem', color: '#6c75bd' }>({stats.totalParents})</div>
+            <div style={{ fontSize: '2rem', fontWeight: 'bold', marginTop: '0.2rem', color: '#6c75bd' } } >{stats.totalParents}</div>
           </div>
           <div>
             <strong>Merchants</strong>
-            <div style={{ fontSize: '2rem', fontWeight: 'bold', marginTop: '0.2rem', color: '#28a745' }>({stats.totalMerchants})</div>
+            <div style={{ fontSize: '2rem', fontWeight: 'bold', marginTop: '0.2rem', color: '#28a745' } } >{stats.totalMerchants}</div>
           </div>
           <div>
             <strong>Transactions</strong>
-            <div style={{ fontSize: '2rem', fontWeight: 'bold', marginTop: '0.2rem', color: '#dc3545' }>({stats.totalTransactions})</div>
+            <div style={{ fontSize: '2rem', fontWeight: 'bold', marginTop: '0.2rem', color: '#dc3545' } } >{stats.totalTransactions}</div>
           </div>
         </div>
       </div>

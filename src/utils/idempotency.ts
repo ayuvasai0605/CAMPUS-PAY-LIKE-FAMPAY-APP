@@ -26,11 +26,19 @@ export class AdvisoryLock {
 
   static async acquire(key: string): Promise<void> {
     const [a, b] = this.hashKey(key);
-    await prisma.$queryRawUnsafe('SELECT pg_advisory_lock($1::int, $2::int)', a, b);
+    await prisma.$queryRawUnsafe(
+      'SELECT 1::int AS locked FROM (SELECT pg_advisory_lock($1::int, $2::int)) AS l',
+      a,
+      b
+    );
   }
 
   static async release(key: string): Promise<void> {
     const [a, b] = this.hashKey(key);
-    await prisma.$queryRawUnsafe('SELECT pg_advisory_unlock($1::int, $2::int)', a, b);
+    await prisma.$queryRawUnsafe(
+      'SELECT 1::int AS unlocked FROM (SELECT pg_advisory_unlock($1::int, $2::int)) AS l',
+      a,
+      b
+    );
   }
 }

@@ -19,7 +19,10 @@ describe('POST /wallet/me/pay', () => {
 
     await prisma.$transaction([
       prisma.transaction.deleteMany(),
+      prisma.spendControl.deleteMany(),
+      prisma.merchant.deleteMany(),
       prisma.wallet.deleteMany(),
+      prisma.otpCode.deleteMany(),
       prisma.user.deleteMany()
     ]);
 

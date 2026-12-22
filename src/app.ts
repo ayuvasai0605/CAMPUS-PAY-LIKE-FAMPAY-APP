@@ -1,6 +1,6 @@
 // src/app.ts
 
-import Fastify from 'fastify';
+import Fastify, { FastifyBaseLogger, FastifyReply, FastifyRequest } from 'fastify';
 import { config } from './config/index';
 import { logger } from './config/logger';
 import prisma from './config/database';
@@ -17,7 +17,7 @@ import { LedgerService } from './services/ledger.service';
 
 export function buildApp() {
   const app = Fastify({
-    logger
+    logger: logger as unknown as FastifyBaseLogger
   });
 
   // Register Prisma client on the app instance
@@ -31,12 +31,16 @@ export function buildApp() {
   authMiddleware(app);
 
   // Decorator: require authenticated user
-  app.decorate('authenticate', (req, reply, done) => {
-    if (!req.user) {
-      return reply.code(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+  app.decorate(
+    'authenticate',
+    (req: FastifyRequest, reply: FastifyReply, done: (err?: Error) => void) => {
+      if (!req.user) {
+        reply.code(401).send({ error: 'UNAUTHORIZED', message: 'Authentication required' });
+        return;
+      }
+      done();
     }
-    done();
-  });
+  );
 
   // Decorator: require one of the listed roles
   app.decorate('requireRole', requireRole);
@@ -64,5 +68,3 @@ export function buildApp() {
 
   return app;
 }
-
-export { buildApp };

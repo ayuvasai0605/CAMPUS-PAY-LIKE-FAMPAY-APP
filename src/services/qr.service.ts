@@ -1,6 +1,6 @@
 // src/services/qr.service.ts
 
-import { PrismaClient } from '@prisma/client';
+import { MerchantCategory, PrismaClient } from '@prisma/client';
 import QRCode from 'qrcode';
 
 const prisma = new PrismaClient();
@@ -21,7 +21,7 @@ export class QrService {
   }
 
   // Validate QR code and return merchant info
-  async validateMerchantQr(qrCodeId: string): Promise<{ merchantId: string; shopName: string; walletId: string; category: string } | null> {
+  async validateMerchantQr(qrCodeId: string): Promise<{ merchantId: string; shopName: string; walletId: string; category: MerchantCategory } | null> {
     const merchant = await prisma.merchant.findUnique({
       where: { qrCodeId, isActive: true },
       include: { wallet: true }

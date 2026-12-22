@@ -32,7 +32,7 @@ export function AuthPage() {
       if (step === 'send-otp') {
         const parsed = sendOtpSchema.safeParse(form)
         if (!parsed.success) {
-          setError(parsed.error.errors[0].message)
+          setError(parsed.error.errors[0]?.message ?? 'Invalid input')
           setLoading(false)
           return
         }
@@ -54,7 +54,7 @@ export function AuthPage() {
       } else {
         const parsed = verifyOtpSchema.safeParse({ phone: form.phone, code: otp.code })
         if (!parsed.success) {
-          setError(parsed.error.errors[0].message)
+          setError(parsed.error.errors[0]?.message ?? 'Invalid input')
           setLoading(false)
           return
         }
@@ -135,7 +135,7 @@ export function AuthPage() {
               value={otp.code}
               onChange={(e) => setOtp({ ...otp, code: e.target.value })}
               placeholder="123456"
-              maxLength="6"
+              maxLength={6}
               required
             />
           </div>

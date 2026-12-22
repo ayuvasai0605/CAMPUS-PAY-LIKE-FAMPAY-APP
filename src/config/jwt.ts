@@ -3,8 +3,8 @@ import { sign, verify } from 'jsonwebtoken';
 import { config } from './index';
 
 export const JWT_SECRET = config.JWT_SECRET;
-export const JWT_EXPIRY = '7d';
-export const PIN_TOKEN_EXPIRY = '5m';
+export const JWT_EXPIRY = 7 * 24 * 60 * 60; // 7 days in seconds
+export const PIN_TOKEN_EXPIRY = 5 * 60; // 5 minutes in seconds
 
 export interface TokenPayload {
   id: string;
@@ -13,7 +13,7 @@ export interface TokenPayload {
   exp?: number;
 }
 
-export function signToken(payload: object, expiresIn: string = JWT_EXPIRY): string {
+export function signToken(payload: object, expiresIn: number = JWT_EXPIRY): string {
   return sign(payload, JWT_SECRET, { expiresIn });
 }
 

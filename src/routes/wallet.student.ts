@@ -22,7 +22,7 @@ export async function studentWalletRoutes(app: FastifyInstance) {
   app.get('/me', { preHandler: [app.authenticate, app.requireRole('STUDENT')] }, async (req, reply) => {
     const wallet = await app.prisma.wallet.findUnique({
       where: { userId: req.user!.id },
-      select: { balance: true, dailyLimit: true, isFrozen: true }
+      select: { id: true, balance: true, dailyLimit: true, isFrozen: true }
     });
     if (!wallet) {
       return reply.code(404).send({ error: 'NOT_FOUND', message: 'Wallet not found' });
@@ -85,6 +85,11 @@ export async function studentWalletRoutes(app: FastifyInstance) {
       });
     }
 
+    // Check balance before the daily limit so an over-balance payment reports INSUFFICIENT_BALANCE
+    if (wallet.balance < amount) {
+      return reply.code(400).send({ error: 'INSUFFICIENT_BALANCE', message: 'Insufficient balance' });
+    }
+
     // Check daily limit
     const limitCheck = await limits.checkDailyLimit(wallet.id, amount);
     if (!limitCheck.allowed) {
@@ -136,7 +141,7 @@ export async function studentWalletRoutes(app: FastifyInstance) {
   });
 
   // GET /wallet/me/transactions
-  app.get('/me/transactions', { preHandler: [app.authenticate, app.requireRole('STUDENT')] }, async (req, reply) => {
+  app.get<{ Querystring: { page?: string; limit?: string } }>('/me/transactions', { preHandler: [app.authenticate, app.requireRole('STUDENT')] }, async (req, reply) => {
     const wallet = await app.prisma.wallet.findUnique({ where: { userId: req.user!.id } });
     if (!wallet) return reply.code(404).send({ error: 'NOT_FOUND', message: 'Wallet not found' });
 

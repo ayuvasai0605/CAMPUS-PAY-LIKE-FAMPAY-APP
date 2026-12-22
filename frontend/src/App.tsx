@@ -5,6 +5,7 @@ import { StudentDashboard } from './pages/StudentDashboard'
 import { ParentDashboard } from './pages/ParentDashboard'
 import { MerchantDashboard } from './pages/MerchantDashboard'
 import { AdminDashboard } from './pages/AdminDashboard'
+import { HomePage } from './pages/HomePage'
 
 function App() {
   return (

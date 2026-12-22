@@ -8,7 +8,7 @@ type AuthedRequest = Request & { user: TokenPayload }
 
 // GET /api/v1/wallet/me
 router.get('/me', (_req, res) => {
-  const req = _req as AuthedRequest
+  const req = _req as unknown as AuthedRequest
   const wallet = wallets[req.user.userId]
   if (!wallet) {
     return res.status(404).json({ error: 'not_found', message: 'Wallet not found' })
@@ -25,7 +25,7 @@ router.get('/me', (_req, res) => {
 
 // POST /api/v1/wallet/me/pay
 router.post('/me/pay', async (_req, res) => {
-  const req = _req as AuthedRequest
+  const req = _req as unknown as AuthedRequest
   const { merchantQrCodeId, amount, idempotencyKey, pinToken } = _req.body as {
     merchantQrCodeId?: string
     amount?: string
@@ -87,7 +87,7 @@ router.post('/me/pay', async (_req, res) => {
 
 // GET /api/v1/wallet/me/transactions
 router.get('/me/transactions', (_req, res) => {
-  const req = _req as AuthedRequest
+  const req = _req as unknown as AuthedRequest
   const wallet = wallets[req.user.userId]
   if (!wallet) {
     return res.status(404).json({ error: 'not_found', message: 'Wallet not found' })
@@ -98,7 +98,7 @@ router.get('/me/transactions', (_req, res) => {
 
 // GET /api/v1/wallet/:studentId  (parent view)
 router.get('/:studentId', (_req, res) => {
-  const { studentId } = _req.params as { studentId?: string }
+  const { studentId } = _req.params as { studentId: string }
   if (!studentId) {
     return res.status(400).json({ error: 'bad_request', message: 'studentId required' })
   }
@@ -115,8 +115,8 @@ router.get('/:studentId', (_req, res) => {
 
 // POST /api/v1/wallet/:studentId/deposit  (parent deposit)
 router.post('/:studentId/deposit', (_req, res) => {
-  const req = _req as AuthedRequest
-  const { studentId } = _req.params as { studentId?: string }
+  const req = _req as unknown as AuthedRequest
+  const { studentId } = _req.params as { studentId: string }
   const { amount, idempotencyKey, note } = _req.body as {
     amount?: string
     idempotencyKey?: string
@@ -159,7 +159,7 @@ router.post('/:studentId/deposit', (_req, res) => {
 
 // PATCH /api/v1/wallet/:studentId/limit  (parent limit update)
 router.patch('/:studentId/limit', (_req, res) => {
-  const { studentId } = _req.params as { studentId?: string }
+  const { studentId } = _req.params as { studentId: string }
   const { dailyLimit } = _req.body as { dailyLimit?: string }
   if (!studentId || !dailyLimit) {
     return res.status(400).json({ error: 'bad_request', message: 'studentId and dailyLimit are required' })
@@ -179,7 +179,7 @@ router.patch('/:studentId/limit', (_req, res) => {
 
 // POST /api/v1/wallet/:studentId/freeze
 router.post('/:studentId/freeze', (_req, res) => {
-  const { studentId } = _req.params as { studentId?: string }
+  const { studentId } = _req.params as { studentId: string }
   const wallet = wallets[studentId]
   if (!wallet) {
     return res.status(404).json({ error: 'not_found', message: 'Wallet not found' })
@@ -190,7 +190,7 @@ router.post('/:studentId/freeze', (_req, res) => {
 
 // POST /api/v1/wallet/:studentId/unfreeze
 router.post('/:studentId/unfreeze', (_req, res) => {
-  const { studentId } = _req.params as { studentId?: string }
+  const { studentId } = _req.params as { studentId: string }
   const wallet = wallets[studentId]
   if (!wallet) {
     return res.status(404).json({ error: 'not_found', message: 'Wallet not found' })

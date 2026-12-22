@@ -23,10 +23,9 @@ export function ParentDashboard() {
 
   useEffect(() => {
     if (!token) {
-      const navigate = useNavigate()
       navigate('/auth')
     }
-  }, [token])
+  }, [token, navigate])
 
   useEffect(() => {
     async function fetchWallet() {

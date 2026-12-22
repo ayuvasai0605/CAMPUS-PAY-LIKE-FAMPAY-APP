@@ -93,6 +93,6 @@ export class AuthService {
   }
 }
 
-function signToken(payload: object, expiresIn: string = JWT_EXPIRY): string {
+function signToken(payload: object, expiresIn: number = JWT_EXPIRY): string {
   return sign(payload, JWT_SECRET, { expiresIn });
 }

@@ -20,7 +20,7 @@ export async function parentWalletRoutes(app: FastifyInstance) {
   const limits = new LimitService();
 
   // GET /wallet/:studentId
-  app.get('/:studentId', { preHandler: [app.authenticate, app.requireRole('PARENT')] }, async (req, reply) => {
+  app.get<{ Params: { studentId: string } }>('/:studentId', { preHandler: [app.authenticate, app.requireRole('PARENT')] }, async (req, reply) => {
     const student = await app.prisma.user.findUnique({
       where: { id: req.params.studentId, parentId: req.user!.id, role: 'STUDENT' },
       include: { wallet: true }
@@ -41,7 +41,7 @@ export async function parentWalletRoutes(app: FastifyInstance) {
   });
 
   // POST /wallet/:studentId/deposit
-  app.post('/:studentId/deposit', { preHandler: [app.authenticate, app.requireRole('PARENT')] }, async (req, reply) => {
+  app.post<{ Params: { studentId: string } }>('/:studentId/deposit', { preHandler: [app.authenticate, app.requireRole('PARENT')] }, async (req, reply) => {
     const parse = depositSchema.safeParse(req.body);
     if (!parse.success) {
       return reply.code(400).send({ error: 'VALIDATION_ERROR', message: parse.error.message });
@@ -89,7 +89,7 @@ export async function parentWalletRoutes(app: FastifyInstance) {
   });
 
   // PATCH /wallet/:studentId/limit
-  app.patch('/:studentId/limit', { preHandler: [app.authenticate, app.requireRole('PARENT')] }, async (req, reply) => {
+  app.patch<{ Params: { studentId: string } }>('/:studentId/limit', { preHandler: [app.authenticate, app.requireRole('PARENT')] }, async (req, reply) => {
     const parse = limitSchema.safeParse(req.body);
     if (!parse.success) {
       return reply.code(400).send({ error: 'VALIDATION_ERROR', message: parse.error.message });
@@ -114,7 +114,7 @@ export async function parentWalletRoutes(app: FastifyInstance) {
   });
 
   // POST /wallet/:studentId/freeze
-  app.post('/:studentId/freeze', { preHandler: [app.authenticate, app.requireRole('PARENT')] }, async (req, reply) => {
+  app.post<{ Params: { studentId: string } }>('/:studentId/freeze', { preHandler: [app.authenticate, app.requireRole('PARENT')] }, async (req, reply) => {
     const student = await app.prisma.user.findUnique({
       where: { id: req.params.studentId, parentId: req.user!.id, role: 'STUDENT' },
       include: { wallet: true }
@@ -126,7 +126,7 @@ export async function parentWalletRoutes(app: FastifyInstance) {
   });
 
   // POST /wallet/:studentId/unfreeze
-  app.post('/:studentId/unfreeze', { preHandler: [app.authenticate, app.requireRole('PARENT')] }, async (req, reply) => {
+  app.post<{ Params: { studentId: string } }>('/:studentId/unfreeze', { preHandler: [app.authenticate, app.requireRole('PARENT')] }, async (req, reply) => {
     const student = await app.prisma.user.findUnique({
       where: { id: req.params.studentId, parentId: req.user!.id, role: 'STUDENT' },
       include: { wallet: true }
@@ -138,7 +138,7 @@ export async function parentWalletRoutes(app: FastifyInstance) {
   });
 
   // GET /wallet/:studentId/transactions
-  app.get('/:studentId/transactions', { preHandler: [app.authenticate, app.requireRole('PARENT')] }, async (req, reply) => {
+  app.get<{ Params: { studentId: string }; Querystring: { page?: string; limit?: string } }>('/:studentId/transactions', { preHandler: [app.authenticate, app.requireRole('PARENT')] }, async (req, reply) => {
     const student = await app.prisma.user.findUnique({
       where: { id: req.params.studentId, parentId: req.user!.id, role: 'STUDENT' },
       include: { wallet: true }

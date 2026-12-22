@@ -13,13 +13,13 @@ export function MerchantDashboard() {
   const [error, setError] = useState<string | null>(null)
   const [qrData, setQrData] = useState<{ qrCodeId: string; qrDataUrl: string } | null>(null)
   const token = localStorage.getItem('campuspay-token')
+  const apiBase = 'http://localhost:3000/api/v1'
 
   useEffect(() => {
     if (!token) {
-      const navigate = useNavigate()
       navigate('/auth')
     }
-  }, [token])
+  }, [token, navigate])
 
   useEffect(() => {
     async function fetchSales() {
@@ -39,7 +39,6 @@ export function MerchantDashboard() {
         setError('Network error')
       } finally {
         setLoading(false)
-        fetchTransactions()
       }
     }
     fetchSales()
@@ -120,7 +119,7 @@ export function MerchantDashboard() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
           <div>
             <strong>Total Sales</strong>
-            <div style={{ fontSize: '2rem', fontWeight: 'bold', marginTop: '0.2rem' }>₹{sales.totalSales}</div>
+            <div style={{ fontSize: '2rem', fontWeight: 'bold', marginTop: '0.2rem' } }>₹{sales.totalSales}</div>
           </div>
           <div>
             <strong>Total Transactions</strong>
@@ -128,7 +127,7 @@ export function MerchantDashboard() {
           </div>
           <div>
             <strong>Today's Sales</strong>
-            <div style={{ fontSize: '2rem', fontWeight: 'bold', marginTop: '0.2rem' }>₹{sales.todaySales}</div>
+            <div style={{ fontSize: '2rem', fontWeight: 'bold', marginTop: '0.2rem' } }>₹{sales.todaySales}</div>
           </div>
         </div>
       </div>

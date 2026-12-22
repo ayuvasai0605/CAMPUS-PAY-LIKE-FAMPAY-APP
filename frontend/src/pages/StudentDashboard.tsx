@@ -11,7 +11,6 @@ const paySchema = z.object({
 
 export function StudentDashboard() {
   const navigate = useNavigate()
-  const { search } = useNavigate()
   const [wallet, setWallet] = useState({
     balance: '0',
     dailyLimit: '50000',
@@ -33,10 +32,9 @@ export function StudentDashboard() {
   useEffect(() => {
     if (!token) {
       // Navigate back to auth if no token
-      const navigate = useNavigate()
       navigate('/auth')
     }
-  }, [token])
+  }, [token, navigate])
 
   useEffect(() => {
     async function fetchWallet() {
@@ -52,11 +50,11 @@ export function StudentDashboard() {
           return
         }
         setWallet({
-          balance: data.wallet.balance,
-          dailyLimit: data.wallet.dailyLimit,
-          spentToday: data.wallet.spentToday,
-          remaining: data.wallet.remaining || (Number(data.wallet.dailyLimit) - Number(data.wallet.spentToday)),
-          isFrozen: data.wallet.isFrozen,
+          balance: data.balance,
+          dailyLimit: data.dailyLimit,
+          spentToday: data.spentToday,
+          remaining: data.remaining || (Number(data.dailyLimit) - Number(data.spentToday)),
+          isFrozen: data.isFrozen,
         })
       } catch (err) {
         setError('Network error')
@@ -68,23 +66,24 @@ export function StudentDashboard() {
     fetchWallet()
   }, [token])
 
-  useEffect(() => {
-    async function fetchTransactions() {
-      if (!token) return
-      try {
-        const res = await fetch(`${apiBase}/wallet/me/transactions`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        const data = await res.json()
-        if (!res.ok) {
-          setError(data.message || 'Failed to fetch transactions')
-          return
-        }
-        setTransactions(data.transactions)
-      } catch (err) {
-        setError('Network error')
+  const fetchTransactions = async () => {
+    if (!token) return
+    try {
+      const res = await fetch(`${apiBase}/wallet/me/transactions`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        setError(data.message || 'Failed to fetch transactions')
+        return
       }
+      setTransactions(data.transactions)
+    } catch (err) {
+      setError('Network error')
     }
+  }
+
+  useEffect(() => {
     fetchTransactions()
   }, [token])
 
@@ -93,15 +92,18 @@ export function StudentDashboard() {
     setPayLoading(true)
     setPayError(null)
 
+    const qrInput = document.getElementById('merchant-qr') as HTMLInputElement | null
+    const amountInput = document.getElementById('amount') as HTMLInputElement | null
+    const keyInput = document.getElementById('idempotency-key') as HTMLInputElement | null
     const parsed = paySchema.safeParse({
-      merchantQrCodeId: document.getElementById('merchant-qr')?.value,
-      amount: document.getElementById('amount')?.value,
-      idempotencyKey: document.getElementById('idempotency-key')?.value,
-      pinToken: token,
+      merchantQrCodeId: qrInput?.value ?? '',
+      amount: amountInput?.value ?? '',
+      idempotencyKey: keyInput?.value ?? '',
+      pinToken: token ?? '',
     })
 
     if (!parsed.success) {
-      setPayError(parsed.error.errors[0].message)
+      setPayError(parsed.error.errors[0]?.message ?? 'Invalid input')
       setPayLoading(false)
       return
     }
@@ -203,7 +205,7 @@ export function StudentDashboard() {
         </div>
         <div style={{ color: '#666' }}>
           Daily Limit: ₹{wallet.dailyLimit} | Spent Today: ₹{wallet.spentToday}
-          {wallet.isFrozen && <span style={{ color: 'red', marginLeft: '1rem' }>:warning: Frozen</span>}
+          {wallet.isFrozen && <span style={{ color: 'red', marginLeft: '1rem' }}>:warning: Frozen</span>}
         </div>
         <div>
           Remaining: ₹{wallet.remaining}
@@ -270,11 +272,11 @@ export function StudentDashboard() {
           <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '1rem' }}>
             <thead>
               <tr style={{ background: '#f0f2f5', color: '#333' }}>
-                <th style={padding: '0.5rem'} style={{ padding: '0.5rem' }}>Date</th>
-                <th style={padding: '0.5rem'} style={{ padding: '0.5rem' }}>Type</th>
-                <th style={padding: '0.5rem'} style={{ padding: '0.5rem' }}>Amount</th>
-                <th style={padding: '0.5rem'} style={{ padding: '0.5rem' }}>Counterparty</th>
-                <th style={padding: '0.5rem'} style={{ padding: '0.5rem' }}>Status</th>
+                <th style={{ padding: '0.5rem' }}>Date</th>
+                <th style={{ padding: '0.5rem' }}>Type</th>
+                <th style={{ padding: '0.5rem' }}>Amount</th>
+                <th style={{ padding: '0.5rem' }}>Counterparty</th>
+                <th style={{ padding: '0.5rem' }}>Status</th>
               </tr>
             </thead>
             <tbody>

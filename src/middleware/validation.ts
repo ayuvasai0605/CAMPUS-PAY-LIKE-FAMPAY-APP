@@ -10,7 +10,7 @@ export function validationMiddleware(app: FastifyInstance) {
 }
 
 export function validateBody(schema: any) {
-  return async (req: FastifyRequest, reply: FastifyReply, done: () => void) => {
+  return async (req: FastifyRequest, reply: FastifyReply, done: (err?: Error) => void) => {
     try {
       req.body = schema.parse(req.body);
       done();
